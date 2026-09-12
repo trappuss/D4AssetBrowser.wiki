@@ -3,6 +3,20 @@
 Everything here reads data the tool already has. None of it decodes pixels, writes to your
 game folder, or changes what is on screen.
 
+**Which one do I want?**
+
+| The question | The report |
+|---|---|
+| What *is* this id or name? | [Find SNO](#help--find-sno) |
+| Why does this one part look wrong? | [Explain this material](#right-click-a-part--explain-this-material) |
+| Is my setup complete and current? | [Health check](#help--health-check) |
+| What did the last game build add? | [Patch contents](#help--patch-contents) |
+| What changed since my last check? | [Audit - Asset Health.bat](#audit---asset-healthbat) |
+| What exactly failed, and why? | [The log](#the-log) |
+
+If you are chasing a visible fault rather than a question about the data, start at
+[Troubleshooting](Troubleshooting) — it routes by symptom.
+
 ## Help ▸ Find SNO
 
 Paste an asset id, or part of a name. You get the asset group, the name, the collection it
