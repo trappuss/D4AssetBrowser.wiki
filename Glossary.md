@@ -57,10 +57,15 @@ easily be five primitives: the armour, a cape, a strap, a trim and a simulated c
 21,202 of them end in `_mat` — a convention, not a rule, which is why the tool does not key on
 the suffix.
 
-**ShaderMap** — group 37, 3,633 records. What a material's `tUberMaterial.snoShaderMap` points
-at, and **the reliable way to ask what a submesh is**. `hero_opaque_skin` is skin, `hero_hair`
+**ShaderMap** — group **36**, 1,444 records. What a material's `tUberMaterial.snoShaderMap`
+points at, and **the reliable way to ask what a submesh is**. `hero_opaque_skin` is skin, `hero_hair`
 is hair *and* facial hair, `hair_pbr_igc` is eyelashes, `Hero_Eye` is eyes, `vfx*` is effects.
 Names drift between classes; shaders do not.
+
+**Shader** — group 37, 3,636 records, and **not** ShaderMap, though it carries nearly the same
+names at adjacent SNO ids. Earlier revisions of these pages had the two swapped; a name-based
+test cannot separate them, only the `__group__` on a material's own reference can. See
+[Asset formats §2](Asset-formats#correction-36-is-shadermap-37-is-shader--and-why-the-first-test-missed-it).
 
 **Slot** — the authored equipment position: helm (`HLM`), torso (`TRS`), gloves (`GLV`), legs
 (`LEG`), boots (`BTS`). Measured across 67,163 named appearances, those five carry essentially
@@ -155,6 +160,18 @@ hands the brightest strands the dullest stop, and the result reads as flat neon 
 **Back trophy** — the ornament that hangs behind a character. Named `trophy_<class><NN>_stor`,
 **not** `back_*`; scanning for `back_*` returns six placeholder proxies and zero real
 trophies.
+
+**Grantor** — the record that makes an ownable thing reachable by a player: a StoreProduct
+(group 110) through one of its typed slots such as `snoItemTransmog`, or an Achievement (99),
+Reputation (105) or Quest (31) that references the Item directly. Nothing in the item itself
+says it is obtainable; only the reference pointing at it does.
+
+**Orphan / de-listed** — an Item that no grantor references. Its art, `.acr`, `.app` and name
+strings are usually all still shipped and all parse clean, because a cosmetic is retired by
+cutting the grant, not by deleting the assets. 55 of 463 trophies are in this state, including
+both dev test trophies and every retired event and PvP one. **An orphan is not a parse
+failure** — nor is a StoreProduct whose every `sno*` slot is null, which is the other way the
+game retires something.
 
 ---
 

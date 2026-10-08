@@ -74,6 +74,24 @@ project the only honest way available: for each `json/base/meta/<Folder>` in the
 snapshot, look every file stem up in CoreTOC and accept the owning group only where every
 unambiguous stem agrees. All 23 folders the snapshot carries come back unanimous.
 
+**That method has since been superseded by a better source.** *(measured 2026-10-08)* The
+community snapshot ships `json/snoGroups.json` — a complete id-to-name table, 167 entries,
+ids `-3` to `181`. It was checked two independent ways before being accepted here:
+
+- **Against the folder method above.** 22 of the 24 `base/meta/<Folder>` directories agree
+  exactly. The two that do not are not contradictions: group 6's folder is `Anim` while the
+  table calls it `Animation`, and `PlayerClass` (74) has no unambiguous file stem for the
+  folder method to score at all.
+- **Against the records themselves.** Every sno reference in these JSONs carries its own
+  `__group__`, `groupName` and `__targetFileName__`. Sampling 1,770 records across seven
+  folders produced **64 distinct `(id, groupName)` pairs and zero disagreements** with
+  `snoGroups.json`.
+
+That is strong enough to use. It is not a licence to stop checking: the table was right on
+every one of the 64 ids it could be scored against, and the remaining ids inherit only that
+credibility, so confirm one from a reference object before building on it. **The trap below
+still applies in full** — a shipped table is still a table.
+
 Record counts are *(measured)* from a current retail build, with the number of records whose
 name is blank (encrypted — see section 11) beside it:
 
@@ -88,54 +106,87 @@ name is blank (encrypted — see section 11) beside it:
 | 57 | Material | 102,751 | 1,048 | 132 | Makeup | 23 | 0 |
 | 73 | Item | 12,859 | 1,130 | 133 | MarkingColor | 98 | 5 |
 | 98 | ItemType | 154 | 0 | 134 | HairColor | 32 | 0 |
-| 37 | ShaderMap | 3,633 | 2 | | | | |
+| 36 | ShaderMap | 1,444 † | — | | | | |
+| 37 | Shader | 3,633 | 2 | | | | |
 | 110 | StoreProduct | 9,310 | 1,746 | 138 | HairStyle | 28 | 0 |
 | | | | | 139 | FacialHair | 18 | 0 |
 | | | | | 140 | Face | 5 | 0 |
 | | | | | 152 | AppearanceSet | 20 | 0 |
 
-The other 109 groups hold world geometry, effects, UI, quests, audio and so on. Several are
-very large — group 24 has 68,323 records and group 40 has 61,555 — and none of them are named
-here because **this project has not verified them, and unverified is not the same as wrong.**
-Inventing names for the rest is exactly the mistake that produced the trap below.
+† Group 36's count comes from the community snapshot's CoreTOC, not the retail build the
+rest of this table was measured against, so it is not directly comparable.
 
-### Group 37 is ShaderMap — identified here, and it corrects a live assumption
+The other groups hold world geometry, effects, UI, quests, audio and so on, and several are
+very large — group 24 (`MarkerSet`) has 68,323 records and group 40 (`Sound`) has 61,555. They
+are left out of the table above because this page's record counts were measured only for the
+cosmetic-facing groups, **not** because their names are unknown; `snoGroups.json` names all of
+them, on the footing set out above. Inventing names for them is still the mistake that produced
+the trap below.
 
-*(measured while writing this page)* Group **37** has been treated by at least one tool (this
-one) as a possible second Material group, on the grounds that it is not empty and nothing had
-established what it holds. It is not materials. It is the **shader map** group — the thing a
-material's `tUberMaterial.snoShaderMap` points at.
+### Correction: 36 is ShaderMap, 37 is Shader — and why the first test missed it
 
-The test is decisive. Every shader name this project classifies submeshes by is present in
-group 37 and absent from group 57:
+*(measured 2026-10-08, superseding the previous entry here)* An earlier revision of this page
+asserted **37 = ShaderMap** and presented it as decisive. It was wrong. The group that a
+material's `tUberMaterial.snoShaderMap` actually points at is **36**.
 
-| shader | in group 37 | in group 57 |
+The old test was: every shader name this project classifies submeshes by is present in group 37
+and absent from group 57. Both halves of that are true. It is still not a test, because it is
+**equally true of group 36** — groups 36 and 37 carry near-identical name sets, usually at
+adjacent SNO ids:
+
+| name | in group 36 | in group 37 |
 |---|---|---|
-| `hero_hair` | yes | no |
-| `hero_opaque_skin` | yes | no |
-| `hero_opaque_alphatest_skin` | yes | no |
-| `Hero_Eye` | yes | no |
-| `hair_pbr_igc` | yes | no |
-| `hero_opaque_hollow` | yes | no |
+| `hero_hair` | 290837 | 290899 |
+| `hero_opaque_skin` | 50984 | 50983 |
+| `hero_opaque_hollow` | 1641042 | 1641045 |
+| `hero_opaque_alphatest_skin` | 2046244 | 2046243 |
+| `Hero_Eye` | 390676 | 390675 |
+| `hair_pbr_igc` | 575161 | 575162 |
+| `minimap_marker` | 2121 | 2257 |
 
-Group 37 holds **3,633** records, **zero** of which end in `_mat`, including 75 names starting
-`hero_` and 377 starting `vfx`. Group 57 holds 102,751 records, 21,202 ending in `_mat`.
+Excluding group 57 narrowed the field from 167 candidates to two and then picked the wrong one.
 
-So the group table gains a verified row — **37 = ShaderMap** — and any material-name lookup
-built over both groups is mixing 3,631 shader names into a material table. Harmless most of
-the time, wrong on a name collision, and now unnecessary.
+**The discriminating test asks the reference what it points at.** A material's shader-map
+reference declares its own group inline:
 
-This is included as a worked example of the method in section 13: the previous position was
-the *correct* one to hold — "not empty, nothing established" is honest — and it took four
-lines of Python against real data to replace it with an answer.
+```
+Material.tUberMaterial.snoShaderMap
+  __group__          = 36
+  groupName          = "ShaderMap"
+  __targetFileName__ = "base/meta/ShaderMap/item_opaque.shm"
+```
+
+60 of 60 sampled materials, without exception. `snoGroups.json` agrees independently:
+**36 = ShaderMap, 37 = Shader.**
+
+Two lessons, and the second is the expensive one:
+
+- **A test that cannot separate the candidate from its neighbour is not a test.** Before
+  running one, ask what result would *rule out* the answer you expect. "Present here, absent
+  there" rules out only `there`.
+- **Ask the data what a record *is*, not where its name appears.** Names are shared across
+  groups by design; `__group__` on a reference is the record's own answer. This is the same
+  rule as "names are a convenience, not an identity" in section 4, applied to groups.
+
+Shader-name lookups built over groups 36 and 37 together still work — the names agree — so
+nothing downstream of this was visibly broken, which is exactly why it survived.
 
 ### The group-name trap *(project measurement)*
 
 If you build a name→id lookup table, **the table can be wrong and will override a correct
-hard-coded value.** Labels that looked plausible and were not: id 36 (actually holds
-`minimap_marker`) labelled Cloth; id 37 (`2D_prims_transparent`) labelled Material; id 93
-(`Scosglen_Corbach`) labelled ItemType; id 78 (`Scos_Ruin_Wall_B`) labelled Emblem; id 85
-(`DrownRocks`) labelled Jewelry.
+hard-coded value.** Labels that looked plausible and were not, now with what each id really is:
+
+| id | was labelled | actually is | a name it holds |
+|---|---|---|---|
+| 36 | Cloth | ShaderMap | `minimap_marker` |
+| 37 | Material | Shader | `2D_prims_transparent` |
+| 78 | Emblem | Wall | `Scos_Ruin_Wall_B` |
+| 85 | Jewelry | MaterialValueSet | `DrownRocks` |
+| 93 | ItemType | AudioContext | `Scosglen_Corbach` |
+
+Note how well the real labels fit the sample names in hindsight. That is the trap: a wrong
+label is not obviously wrong, and the name that would have exposed it reads as noise until you
+already know the answer.
 
 One of those cost a full debugging session: a lookup returned 123 for "MarkingShape" instead
 of 115, so a scan walked 468 territory records instead of 374 body markings and found nothing.
@@ -165,7 +216,15 @@ json/enUS_Text/meta/StringList/              localised strings
 json/base/CoreTOC.dat.json                   sno -> name, all groups
 json/base/EncryptedSNOs.dat.json             sno -> group + TACT key
 json/base/CoreTOCSharedPayloadsMapping.dat.json   payload deduplication
+json/snoGroups.json                          group id -> group name, all 167
+json/incomingSnoReferences.json              sno -> everything referencing it
+json/outgoingSnoReferences.json              sno -> everything it references
+json/CoreTOC_flat.json                       sno -> [name, group id]
 ```
+
+The last four are easy to miss and each replaces a slow scan: `snoGroups.json` is the group
+table discussed in section 2, and the two reference indexes answer "what points at this?"
+without walking the records (section 13).
 
 Extensions by type:
 
@@ -300,6 +359,59 @@ appearance's name relates to the item's own.
 **Appearance→AnimSet is many-to-many and explodes.** The mapping accumulates the sets of every
 actor referencing that appearance, and a shared armour piece is worn by actors game-wide.
 Expanding it raw lists tens of thousands of foreign clips.
+
+### The other half of the graph — what points *at* a cosmetic
+
+Everything above runs **downward**, from an item to its pixels, and it answers "what does this
+look like". It cannot answer "will the game ever show this to a player". That is decided
+**upward**, by whether any record references the Item at all:
+
+```
+StoreProduct ──snoItemTransmog──> Item          (the shop / pass catalogue entry)
+Achievement  ──────────────────-> Item          (a reward grant)
+Reputation   ──────────────────-> Item
+Quest        ──────────────────-> Item
+                                   │
+                                   └── snoActor -> Actor -> Appearance -> ...
+```
+
+The group ids involved, all four confirmed from reference objects: **110** StoreProduct,
+**99** Achievement, **105** Reputation, **31** Quest. A product's own season is a **137**
+Season reference on `snoAssociatedSeason` (`Eternal`, `Season 1`-`Season 15`,
+`Season_Template`), which is how a cosmetic is dated without guessing from its name.
+
+A StoreProduct grants exactly one ownable thing through whichever of its typed slots applies:
+`snoItemTransmog`, `snoMount`, `snoEmote`, `snoEmblem`, `snoHeadstone`, `snoTownPortal`,
+`snoHairStyle`, `snoFacialHair`, `snoJewelry`, `snoMarkingShape`, `snoCompanion`, `snoPower`,
+`snoDyeArmor`. All of them are null on a product that grants nothing.
+
+**An Item nothing references is de-listed, and that is derivable.** *(measured 2026-10-08)*
+Across all 463 `*trophy*.itm` records in the snapshot:
+
+| granted by | count |
+|---|---|
+| StoreProduct | 375 |
+| Achievement | 34 |
+| Reputation | 3 |
+| Quest | 1 |
+| **nothing at all** | **55** |
+
+The 55 are not a parse failure. They are the retired set, and the company they keep proves it:
+both explicitly named dev test trophies (`trophy_glo998_test`, `trophy_glo999_test`), the whole
+`_hibernal_lte` limited-time-event group, and every `_pvp` trophy. Their art, their `.acr`,
+their `.app` and their name strings are all still shipped and all still parse clean — a
+cosmetic is removed by cutting the grant, never by deleting the assets.
+
+So "obtainable" is a property this project can derive from the reference graph alone, with no
+external list. The worked case is `mnt_uniq28_trophy` — *Blood Maiden's Mantle*, Season 4 —
+reported by a user as having vanished from the in-game Wardrobe. Item `1891999` has zero
+incoming references and no `StoreProduct/mnt_uniq28_trophy.prd` exists, while its Actor,
+Appearance, material, seven textures, hair cloth sim and both name strings are intact.
+
+**Two de-listing patterns, and the second one looks like a bug.** `mnt_uniq28` had its product
+file deleted outright. `mnt_uniq29` (*The Felled Council*) kept its product with
+`snoItemTransmog: null`. A StoreProduct whose every `sno*` slot is null is **a retired product,
+not a failed decode** — do not "fix" it, and do not let a contents walker treat it as an error.
 
 ---
 
@@ -704,6 +816,20 @@ inspection before a measurable above-minus-below statistic settled it.
 empty" and "the folder was never downloaded" look identical. Before concluding an absence,
 confirm the source exists at all.
 
+**Use the reference, not the name, to identify a record.** Every sno reference in the
+community snapshot carries `__group__`, `groupName` and `__targetFileName__` alongside the raw
+id. That is the record's own answer about what it is, and it is what finally settled
+36-vs-37 in section 2 after a name-based test had got it backwards. Names are shared across
+groups; references are not.
+
+**Ask what points at a thing, not only what it points at.** The snapshot ships
+`json/incomingSnoReferences.json` (52 MB) and `outgoingSnoReferences.json` (48 MB), both keyed
+by SNO id and covering the whole TOC. They are consistent with the records — spot-checked,
+`outgoing[1891999]` is exactly the two references present in that `.itm` — and they answer
+"what references X?" instantly, where grepping the 7,786 StoreProduct files for the same answer
+takes minutes or times out. Nothing in this codebase uses them yet; the obtainability
+measurement in section 5 came out of them.
+
 **Write the number down with the claim.** "299 of 299 records", "28.1% across 2,635 atlases",
 "measured, reverted". A plausible-sounding claim with no measurement behind it has cost this
 project real debugging time more than once.
@@ -746,7 +872,13 @@ The *habits* transfer better than the facts:
   size behind its claim.
 - **The decoder source** for texture slot roles, supported codecs, hardpoint hashes and the
   CASC path scheme.
+- **Measured 2026-10-08**, against the community snapshot of build `3.2.1.73552`: the
+  `snoGroups.json` validation (24 folders, 1,770 records, 64 group pairs), the 36-vs-37
+  shader-map correction, the trophy grantor census (463 items) and the `mnt_uniq28_trophy`
+  case study.
 
 No claim on this page comes from a third-party wiki, a forum post or another extractor's
-source. Where this project has not verified something — the remaining 110 SNO groups,
-`rgbaColors2` — it is named as unverified rather than filled in.
+source. Where this project has not verified something — `rgbaColors2`, the group ids outside
+the 64 scored in section 2 — it is named as unverified rather than filled in. Where this page
+has been **wrong**, the correction stays on the page next to the reasoning that failed, because
+the failed reasoning is the more useful half.
