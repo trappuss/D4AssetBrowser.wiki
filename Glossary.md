@@ -163,15 +163,24 @@ trophies.
 
 **Grantor** — the record that makes an ownable thing reachable by a player: a StoreProduct
 (group 110) through one of its typed slots such as `snoItemTransmog`, or an Achievement (99),
-Reputation (105) or Quest (31) that references the Item directly. Nothing in the item itself
-says it is obtainable; only the reference pointing at it does.
+Reputation (105) or Quest (31) that references the Item directly. The reference is the main
+signal, but not the only one: the Item's own `bIsTransmog` has been switched off and on by
+patches with a visible effect in the Wardrobe.
+
+**`bIsTransmog`** — a flag on every Item. At most one Item per Actor carries it in any build
+checked, and it is fixed within a build but **changes between patches** (49 switched off at
+3.0.1; *Demonbinder* switched back on at 3.2.1, matching a player's report of it leaving and
+rejoining the Wardrobe). It does **not** mean "wearable": 3,062 of the 4,546 Items sold
+directly by a StoreProduct have it false. What it gates is not settled — see *Asset formats*
+§5.
 
 **Orphan / de-listed** — an Item that no grantor references. Its art, `.acr`, `.app` and name
 strings are usually all still shipped and all parse clean, because a cosmetic is retired by
 cutting the grant, not by deleting the assets. 55 of 463 trophies are in this state, including
 both dev test trophies and every retired event and PvP one. **An orphan is not a parse
-failure** — nor is a StoreProduct whose every `sno*` slot is null, which is the other way the
-game retires something.
+failure** — nor is a StoreProduct whose every `sno*` slot is null. That second pattern is not
+a retirement marker on its own, though: most of the 437 all-null products are licences, passes
+and currency, not cosmetics.
 
 ---
 

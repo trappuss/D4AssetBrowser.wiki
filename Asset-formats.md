@@ -410,8 +410,63 @@ Appearance, material, seven textures, hair cloth sim and both name strings are i
 
 **Two de-listing patterns, and the second one looks like a bug.** `mnt_uniq28` had its product
 file deleted outright. `mnt_uniq29` (*The Felled Council*) kept its product with
-`snoItemTransmog: null`. A StoreProduct whose every `sno*` slot is null is **a retired product,
-not a failed decode** — do not "fix" it, and do not let a contents walker treat it as an error.
+`snoItemTransmog: null`. A StoreProduct whose every `sno*` slot is null is **not a failed
+decode** — do not "fix" it, and do not let a contents walker treat it as an error.
+
+**But an all-null product is not, in general, a retired cosmetic.** *(measured 2026-10-09,
+build 3.2.1.73552)* 437 leaf products have every slot null, and only 23 of them share a name
+with an Item. The rest are licences, platform tracking dummies, Platinum cards, battle passes
+and tier skips (`D4_Base_Game_License`, `X2_Deluxe_Tracking`, `vc_card_5`,
+`Battlepass_20TierSkip`). And the cosmetic-named ones are not reliably retired either:
+`mnt_amor103_horse_stor` (*Demonbinder*) has had an all-null product in every snapshot since
+2023-10, including the whole period it was usable in the Wardrobe. Read the pattern as "this
+product grants nothing through a typed slot", and nothing more.
+
+### `bIsTransmog` — fixed within a build, changed between patches *(project measurement)*
+
+Every `.itm` carries `bIsTransmog`. Three things about it are measured; what it *means* is not
+settled.
+
+**At most one true Item per Actor, in every build checked.**
+
+| build | Items | true | Actors referenced | Actors with two true Items |
+|---|---|---|---|---|
+| 2.6.0.70982 | 9,930 | 2,101 | 5,933 | 0 |
+| 3.0.1.71566 | 11,255 | 2,298 | 6,501 | 0 |
+| 3.2.1.73552 | 12,117 | 2,466 | 7,034 | 0 |
+
+**It is patch data, not a constant.** 2.6.0 → 3.0.1 switched 49 Items true → false and 23
+false → true; 3.0.1 → 3.2.1 switched 11 off and 2 on. For 48 of the 49 switched off at 3.0.1 no
+other Item took the flag for that Actor — it was removed, not moved. The worked case is
+*Demonbinder* again: true in every snapshot from 2023-06 through 2.6.0, false at 3.0.1, true
+at 3.2.1. A player reported it vanishing from the Wardrobe at 3.0.1, becoming unusable even
+when found as an item, and returning at 3.2.1 — the same two builds.
+
+**It is not "this cosmetic is in the Wardrobe".** Of the 4,546 Items a StoreProduct grants
+directly through `snoItemTransmog`, **3,062 are false** and 1,484 true. `Boots_Cosmetic_Barbarian_150_stor` is false; `…_153_stor` is true; both are sold. So a false
+flag on a shop cosmetic says nothing about whether a player can wear it, and the 4,568 Actors with no true
+Item at 3.2.1 are mostly ordinary shop cosmetics (3,061 of them are store-granted), not drop
+proxies — only 465 are `*_flippy` models.
+
+Cross-tabulated against grantors at 3.2.1:
+
+| Item is granted by | true | false |
+|---|---|---|
+| nothing | 723 | 4,961 |
+| PlayerClass + StoreProduct | 1,028 | 1,537 |
+| StoreProduct only | 456 | 1,683 |
+| PlayerClass only | 195 | 229 |
+| Achievement | 37 | 571 |
+| Quest | 8 | 470 |
+| Reputation | 9 | 185 |
+
+*Unverified reading, stated as a hunch:* the flag gates unlocking a look **from the item
+itself** — finding or salvaging it — while a shop cosmetic unlocks through its product
+entitlement and does not need it. That fits Demonbinder (no slot on its product, unusable
+"when found" while the flag was off) and fits the 723 true Items with no grantor at all, but
+it does not explain why 1,484 shop-granted Items carry the flag anyway. Do not build a filter
+on it. In particular **"no true Item" is not a usable test for unobtainable**: it would flag
+3,061 purchasable appearances.
 
 ---
 
